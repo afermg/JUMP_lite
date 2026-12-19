@@ -4,6 +4,10 @@
 
 > **Release status (2026-10-19):** JUMP-Lite v1.0 is publicly accessible in the Cell Painting Gallery.
 
+> **Data correction:** A separate Table S6 rerun corrects model inputs and
+> Target-2 `cp_measure` preprocessing. The corrected data are not yet on CPG;
+> see the [data correction note](cpg_upload/TABLE_S6_CORRECTION.md) for scope.
+
 ## Dataset at a glance
 
 |                             |                              v1.0 |
