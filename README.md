@@ -5,8 +5,9 @@
 > **Release status (2026-10-19):** JUMP-Lite v1.0 is publicly accessible in the Cell Painting Gallery.
 
 > **Data correction:** A separate Table S6 rerun corrects model inputs and
-> Target-2 `cp_measure` preprocessing. The corrected data are not yet on CPG;
-> see the [data correction note](cpg_upload/TABLE_S6_CORRECTION.md) for scope.
+> Target-2 `cp_measure` preprocessing. Six corrected compact Target-2 profiles
+> were staged for the existing v1.0 paths on December 20, 2026. Staging does not
+> change public downloads; see the [correction note](cpg_upload/TABLE_S6_CORRECTION.md).
 
 ## Dataset at a glance
 
