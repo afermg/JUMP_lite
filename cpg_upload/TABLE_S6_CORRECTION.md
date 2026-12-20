@@ -33,3 +33,9 @@ validate the exported files against the public schema, map each affected key,
 and record codec and checkpoint provenance and any site exclusions. Raw
 embeddings have no v1.0 collection to overwrite. The corrected Target-2 Raw
 profile is not interchangeable with the deposited Zstd profile.
+
+## Reproducing the data products
+
+- For JUMP-Lite tile embeddings, see the [grouped Parquet pipeline](../reproducibility/table_s6/PARQUET.md).
+- For JUMP-wide reference images, see the [site and well median exports](../reproducibility/table_s6/POOLED_JUMP_WIDE.md). These tables are separate from JUMP-Lite codec comparisons.
+- For the six Target-2 corrections, run `python cpg_upload/correct_target2_cp_profiles.py --help` for the required external inputs. Preflight the resulting directory with `python cpg_upload/stage_corrected_target2_cp.py --root "$OUTPUT"`; this reads the public baseline but writes nothing unless `--upload` is passed. Upload targets staging only.
