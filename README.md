@@ -100,6 +100,7 @@ The generation and analysis resources remain part of this repository:
 - [Validated release image compressor](src/compress_tif_release.py) and [embedding driver](prep/aliby_featurize.py)
 - [Release metadata, validation, and CPG layout](cpg_upload/README.md)
 - [Complete dataset specification and model provenance](cpg_upload/JUMP_LITE_README.md)
+- [Image preprocessing by model: stain order, tile or crop size, intensity transforms, and config code](docs/table_s6_input_audit.md)
 - [Target-2 masks, object-feature, and compact-profile artifact specification](cpg_upload/TARGET2_ARTIFACTS_README.md)
 - [Technical analysis pipeline](PIPELINE.md) and [paper reproduction guide](REPRODUCE.md)
 

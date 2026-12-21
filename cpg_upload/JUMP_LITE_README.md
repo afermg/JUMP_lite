@@ -290,21 +290,22 @@ computed from `jpegxl_lossy_hq.zarr`, a D20 profile from
 are never substituted across codecs.
 
 Each compressed site array contains the five original channels in
-`AGP, DNA, ER, Mito, RNA` order. The profile inputs are:
+`AGP, DNA, ER, Mito, RNA` order. The table lists the **JUMP-Lite v1.0** embedding
+inputs in the order each model receives them. The channel corrections are part
+of v1.0, not a new release. See [image preprocessing by model](../docs/table_s6_input_audit.md#explicit-settings) for the config code.
 
-| Public model label | Model/checkpoint identifier | Input channels | Tile and preprocessing | Uploaded image variants |
-|---|---|---|---|---|
-| `dinov2` | `facebookresearch/dinov2`, `dinov2_vits14` | AGP, DNA, ER | 224 px | MQ, HQ, D20 |
-| `dinov2_random` | `dinov2_vits14`, randomly initialized (`pretrained=False`) | AGP, DNA, ER | 224 px | MQ, HQ, D20 |
-| `morphem` | `CaicedoLab/MorphEm` | AGP, DNA, ER, Mito, RNA | 224 px | MQ, HQ, D20 |
-| `openphenom` | `recursionpharma/OpenPhenom` | AGP, DNA, ER, Mito, RNA | 256 px, outlier clipping, 8-bit conversion | MQ, HQ, D20 |
-| `subcell` | SubCell `mae_contrast_supcon_model`, channels `rybg` | Mito, ER, DNA, AGP | 448 px | MQ |
-| `subcell_clip01` | Same SubCell model | Mito, ER, DNA, AGP | 448 px, clipped input | MQ, HQ, D20 |
+| Model label | Model/checkpoint identifier | Stains in input order | Tile and preprocessing (per site and stain, before tiling) |
+|---|---|---|---|
+| `dinov2` | `facebookresearch/dinov2`, `dinov2_vits14` | DNA, AGP, Mito | 224 px; z-score |
+| `dinov2_random` | `dinov2_vits14`, random weights | DNA, AGP, Mito | 224 px; same z-score as pretrained DINOv2 |
+| `morphem` | `CaicedoLab/MorphEm` | AGP, DNA, ER, Mito, RNA | 224 px; z-score |
+| `openphenom` | `recursionpharma/OpenPhenom` | AGP, DNA, ER, Mito, RNA | 256 px; clip at percentiles 0.5 and 99.5, rescale to [0,1], convert to uint8, then z-score |
+| `subcell_clip01` | SubCell `mae_contrast_supcon_model` | DNA, AGP, Mito, RNA | 448 px; clip at percentiles 0.5 and 99.5 and rescale to [0,1]; no z-score |
 
-These are per-site embedding outputs, not well-level profiles. There are
-655,101 Parquets in each of 16 model/codec variants, for 10,481,616 Parquets in
-total. The lossless Zstd store is a pixel reference and does not have a
-corresponding embedding variant in v1.0.
+The separate `subcell` MQ collection predates the correction; it is not an
+alias for `subcell_clip01`. The table documents model inputs, not which files
+have been staged or promoted. For codec coverage and exclusions of a corrected
+grouped export, use its [manifest](../reproducibility/table_s6/PARQUET.md).
 
 The featurization driver is `prep/aliby_featurize.py`; it dispatches each Zarr
 site through Aliby and Nahual model servers. The release-building and validation
