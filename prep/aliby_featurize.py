@@ -6,9 +6,7 @@ EXTERNAL DEPENDENCIES (not in pixi env by default):
   one server per model in ``model_setup_params``. A legacy launcher exists at
   ``archive/analysis/deploy_nahual_featurizers.sh``; adapt to your hardware.
 
-Two filesystem roots are env-driven; everything else (dataset name, codec filter,
-model list, device/address counts) is a hardcoded project choice — edit the
-constants block below to match your run.
+Use --help to select datasets, codec directories, models and worker counts.
 
 Env vars:
     DATA_ROOT        — base directory for input compressed datasets
@@ -20,7 +18,9 @@ Usage:
     DATA_ROOT=/my/data ALIBY_OUTPUT=/my/aliby_output python prep/aliby_featurize.py
 """
 
+import argparse
 import os
+import sys
 from functools import partial
 from itertools import product
 from multiprocessing import Pool
@@ -33,43 +33,20 @@ from aliby.pipe import run_pipeline_and_post
 from imagecodecs.numcodecs import Jpegxl
 from loguru import logger
 
+# Support both `python prep/aliby_featurize.py` and module imports.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from prep.model_inputs import crop_parameters, ensure_input_contract, model_group_inputs
+from src.zarr_completeness import require_complete_position
+
 numcodecs.register_codec(Jpegxl)
 
-# ─── EDIT THIS BLOCK TO MATCH YOUR RUN ──────────────────────────────────────
 DATA_ROOT = Path(os.environ.get("DATA_ROOT", "./data"))
 ALIBY_OUTPUT = Path(os.environ.get("ALIBY_OUTPUT", DATA_ROOT / "aliby_output"))
-
-dataset = "jump_lite_updated"
-datasets_path = DATA_ROOT / "compressed_test" / dataset
-codec_glob_prefix = "jpegxl_lossy_mq"
 n_devices = 4
 n_addresses = 20
-# ────────────────────────────────────────────────────────────────────────────
 
-compression_paths = [
-    x for x in datasets_path.glob("*/") if x.name.startswith(codec_glob_prefix)
-]
-
-# Parameters shared amongst all models: tile_size and which channels to use (ids)
-model_groups_inputs = dict(
-    dinov2=dict(
-        tile_size=224,
-        selected_channels=[0, 1, 2],
-    ),
-    openphenom=dict(
-        tile_size=256,
-        selected_channels=[0, 1, 2, 3, 4],
-        minmax_8bit=True,
-    ),
-    subcell=dict(
-        tile_size=448,
-        selected_channels=[0, 1, 2, 3],
-    ),
-    morphem=dict(
-        tile_size=224,
-        selected_channels=[0, 1, 2, 3, 4],
-    ),
-)
+# Table S6: named channels resolved against AGP, DNA, ER, Mito, RNA storage.
+model_groups_inputs = model_group_inputs()
 
 model_setup_params = dict(
     openphenom=dict(
@@ -106,8 +83,8 @@ model_params = {
     model_name: {
         **model_groups_inputs[v["model_group"]],
         **{
-            "model_group": v.pop("model_group"),
-            "setup_params": v,
+            "model_group": v["model_group"],
+            "setup_params": {key: value for key, value in v.items() if key != "model_group"},
             "address": f"ipc:///tmp/{model_name}{{}}.ipc",
         },
     }
@@ -120,31 +97,31 @@ def process_input_path(
     output_path: str,
     model_name: str,
     model_params: dict,
+    devices: int = n_devices,
+    addresses: int = n_addresses,
 ):
     ipc_addr = model_params["address"]
-    setup_params = model_params["setup_params"]
+    setup_params = model_params["setup_params"].copy()
     if "{}" in ipc_addr:
         hashed_input = hash(str(input_path["key"]))
         hashed_input_int = int(hashed_input)
-        address_id = hashed_input_int % n_addresses
+        address_id = hashed_input_int % addresses
         ipc_addr = ipc_addr.format(f"_{address_id}")
         print(f"Formatted ipc address into {ipc_addr}")
         if setup_params.get("device") == -1:
-            device_id = hashed_input_int % n_devices
+            device_id = hashed_input_int % devices
             setup_params["device"] = device_id
             print(f"Selected device {device_id}")
+
+    # Fail (do not zero-fill) if the site's Zarr chunk objects are absent.
+    require_complete_position(input_path)
 
     embedding_step_name = f"nahual_embed_{model_name}"
     fluo_base_config = {
         "input_path": input_path,
         "image_kwargs": {"capture_order": "CYX"},
         "ntps": 1,
-        "tile": {
-            "kind": "crop",
-            "tile_size": model_params["tile_size"],
-            "calculate_drift": False,
-            "minmax_8bit": model_params.get("minmax_8bit", False),
-        },
+        "tile": crop_parameters(model_params),
     }
     embed_params = dict(
         address=ipc_addr,
@@ -184,12 +161,17 @@ def process_with_timestamp(
     parameters,
     output_basedir: str | Path,
     dataset_name: str,
+    workers: int | None = None,
+    devices: int = n_devices,
+    addresses: int = n_addresses,
 ):
     (model_name, model_params), (input_paths, compression_dir) = parameters
-    assert len(input_paths), "No files found in input dataset"
+    if not input_paths:
+        raise ValueError(f"No sites found in {compression_dir}")
+    output_path = Path(output_basedir) / model_name / dataset_name / compression_dir.name
+    ensure_input_contract(output_path, model_name, model_params)
     if __name__ == "__main__":
         timestamp = strftime("%s%m%d%H%M")
-        output_path = output_basedir / model_name / dataset_name / compression_dir.name
         logger.remove()
         logger.add(output_path / f"{timestamp}_{dataset_name}_{model_name}.log")
 
@@ -199,33 +181,52 @@ def process_with_timestamp(
         output_path=output_path,
         model_name=model_name,
         model_params=model_params,
+        devices=devices,
+        addresses=addresses,
     )
-    with Pool() as p:
+    with Pool(processes=workers) as p:
         result = p.map(process_input_path_curried, input_paths.values())
     return result
 
 
-if __name__ == "__main__":
-    dsets = list(
-        map(partial(dispatch_dataset, is_zarr=True, is_monozarr=True), compression_paths)
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--dataset", default="jump_lite_updated")
+    parser.add_argument("--input-root", type=Path, help="Directory containing codec stores")
+    parser.add_argument("--output-root", type=Path, default=ALIBY_OUTPUT)
+    parser.add_argument("--codec", nargs="+", help="Exact codec directory names")
+    parser.add_argument("--model", nargs="+", choices=tuple(model_params), default=tuple(model_params))
+    parser.add_argument("--workers", type=int)
+    parser.add_argument("--devices", type=int, default=n_devices)
+    parser.add_argument("--addresses", type=int, default=n_addresses)
+    parser.add_argument("--print-plan", action="store_true", help="List combinations without dispatching")
+    args = parser.parse_args(argv)
+    if min(args.devices, args.addresses, args.workers if args.workers is not None else 1) < 1:
+        parser.error("worker, device and address counts must be positive")
+    if any(Path(name).name != name or name in {"", ".", ".."} for name in [args.dataset, *(args.codec or [])]):
+        parser.error("dataset and codec names must be single directory names")
+    input_root = args.input_root or DATA_ROOT / "compressed_test" / args.dataset
+    paths = (
+        [input_root / name for name in dict.fromkeys(args.codec)] if args.codec
+        else sorted(path for path in input_root.glob("jpegxl_lossy_mq*") if path.is_dir())
     )
-    input_paths = []
-    print("Loading input paths as Image/Zarr objects")
-    for dset in dsets:
-        input_paths.append(dset.get_position_ids())
-
-    process_dataset_curried = partial(
-        process_with_timestamp,
-        dataset_name=dataset,
-        output_basedir=ALIBY_OUTPUT,
-    )
-
-    parameters_combinations = list(
-        product(
-            model_params.items(),
-            list(zip(input_paths, compression_paths)),
+    if not paths or any(not path.is_dir() for path in paths):
+        parser.error(f"Missing codec directories under {input_root}: {paths}")
+    models = dict.fromkeys(args.model)
+    if args.print_plan:
+        for model, path in product(models, paths):
+            print(f"{model}: {path} -> {args.output_root / model / args.dataset / path.name}")
+        return
+    inputs = {
+        path: dispatch_dataset(path, is_zarr=True, is_monozarr=True).get_position_ids()
+        for path in paths
+    }
+    for model, path in product(models, paths):
+        process_with_timestamp(
+            ((model, model_params[model]), (inputs[path], path)),
+            args.output_root, args.dataset, args.workers, args.devices, args.addresses,
         )
-    )
 
-    for paramset in parameters_combinations:
-        process_dataset_curried(paramset)
+
+if __name__ == "__main__":
+    main()
