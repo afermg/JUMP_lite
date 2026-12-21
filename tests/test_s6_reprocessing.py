@@ -1,7 +1,24 @@
 import numpy as np
 import pytest
+import zarr
 
-from reproducibility.table_s6.reprocess import UndefinedInput, infer_site, open_ledger, prepare_tiles
+from reproducibility.table_s6.reprocess import UndefinedInput, infer_site, load_image, open_ledger, prepare_tiles
+
+
+@pytest.mark.parametrize('version,last_chunk', [(2, '0.0.1'), (3, 'c/0/0/1')])
+def test_every_source_chunk_is_required(tmp_path, version, last_chunk):
+    site = tmp_path / 'site'
+    array = zarr.open_array(site, mode='w', shape=(5, 2, 4), chunks=(5, 2, 2), dtype='u2', zarr_format=version)
+    array[:] = 7
+    image, receipt = load_image(tmp_path, 'site')
+    assert (image == 7).all() and len(receipt['chunks_sha256']) == 2
+    path = site / last_chunk
+    path.unlink()
+    with pytest.raises(FileNotFoundError):
+        load_image(tmp_path, 'site')
+    path.touch()
+    with pytest.raises(ValueError, match='Empty'):
+        load_image(tmp_path, 'site')
 
 
 @pytest.mark.parametrize('model,size,indices,clip,uint8,standard', [

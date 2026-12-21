@@ -17,7 +17,11 @@ producer and format. Previous NPZ and long-format Parquet runs remain readable b
 
 Each grouped row is one tile. `Metadata_Site_Key` is kept for joins and accompanied by
 `Metadata_Source`, `Metadata_Batch`, `Metadata_Plate`, `Metadata_Well` (strings) and
-`Metadata_Site` (integer), read from the site manifest and checked against the key. Next come `tile`, `label`, `object`, `tp`, then one
+`Metadata_Site` (integer), read from the site manifest and checked against the key.
+`Metadata_JCP2022` identifies the annotated perturbation; `Metadata_InChIKey`
+is the full compound key and is null for genetic perturbations. Sites outside
+the JUMP-Lite well annotations retain their rows with both identifiers null.
+Next come `tile`, `label`, `object`, `tp`, then one
 float32 column per embedding dimension, in numeric order (`X_0`, `X_1`, …).
 `X_7` holds the value previously identified by `branch = nahual` and `metric = X_7`.
 Feature numbering is zero-based and local to the model; the extractor writes this
@@ -45,6 +49,22 @@ source checksums, writes a group to a temporary directory, reads back every coor
 and every feature bit, and only then installs the group. A restart verifies completed
 parts against their checksums and the original site receipts. Exclusions have no placeholder rows.
 No masks, `cp_measure` tables, or CPG objects are modified.
+
+Grouped schema v3 adds the two annotation columns without changing the v1.0
+dataset release. Both fresh extraction and conversion use the lookup shipped
+with the repository; no network access is needed. Export to a fresh grouped
+directory rather than resuming a v2 grouped directory. To regenerate the lookup:
+
+```bash
+python -m reproducibility.table_s6.build_lite_compound_map \
+  "$JUMP_V013/metadata/compound.csv.gz" metadata/jump_lite_v1_perturbation_metadata.parquet \
+  metadata/jump_lite_v1_compound_inchikey.tsv
+```
+
+Fresh extraction checks every expected Zarr chunk before reading a site and
+records each chunk's checksum. Resume rechecks every chunk, including in an
+overlay. Ledgers from an older extractor are not reusable for continuing
+inference; converting their completed embeddings does not revalidate source images.
 
 For fresh inference, set `JUMP_S6_FROZEN_ROOT` to the frozen bundle containing
 `runtime/model-env-v2`, and run with its interpreter and I/O dependencies.

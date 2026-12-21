@@ -7,12 +7,14 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+from contextlib import contextmanager
 import hashlib
 import io
 import json
 import os
 from pathlib import Path
 import sqlite3
+import stat
 import sys
 import time
 
@@ -22,6 +24,7 @@ import polars as pl
 from prep.model_inputs import STORED_CHANNELS, model_group_inputs
 from reproducibility.table_s6.dual_dino import FROZEN, MODEL_REPO, RUNTIME, FrozenDino
 from reproducibility.table_s6.embedding_parquet import FORMAT, read_site, write_site
+from src.zarr_completeness import expected_chunk_keys
 
 MODELS = ('dinov2', 'dinov2_random', 'openphenom', 'subcell')
 
@@ -112,7 +115,7 @@ def infer_site(image, predictors, batch_size=8, include_dual=True):
 def source_inventory():
     root = Path(__file__).resolve().parents[2]
     return {str(path.relative_to(root)): file_sha(path) for path in [
-        root / 'prep/model_inputs.py', Path(__file__).resolve(),
+        root / 'prep/model_inputs.py', root / 'src/zarr_completeness.py', Path(__file__).resolve(),
         root / 'reproducibility/table_s6/dual_dino.py', root / 'reproducibility/table_s6/embedding_parquet.py']}
 
 
@@ -192,25 +195,43 @@ class Predictors:
         return predict
 
 
+def file_identity(path):
+    info = path.stat()
+    if not stat.S_ISREG(info.st_mode) or not info.st_size:
+        raise ValueError(f'Empty or non-file source object: {path}')
+    return info.st_dev, info.st_ino, info.st_size, info.st_ctime_ns, info.st_mtime_ns
+
+
+@contextmanager
+def verified_source(store, key, overlay):
+    site = overlay / key if overlay is not None and (overlay / key).is_dir() else store / key
+    metadata_files = [site / name for name in ('.zarray', 'zarr.json') if (site / name).is_file()]
+    if len(metadata_files) != 1:
+        raise ValueError(f'Expected exactly one array metadata file: {site}')
+    metadata_file, = metadata_files
+    before = {metadata_file: file_identity(metadata_file)}
+    data = metadata_file.read_bytes()
+    metadata = json.loads(data)
+    chunks = list(expected_chunk_keys(metadata['zarr_format'], metadata))
+    if not chunks:
+        raise ValueError(f'No source chunks: {site}')
+    for chunk in chunks:
+        before[site / chunk] = file_identity(site / chunk)
+    evidence = {'path': str(site), 'metadata_sha256': sha(data),
+                'chunks_sha256': {chunk: file_sha(site / chunk) for chunk in chunks}}
+    yield site, evidence
+    if any(file_identity(path) != identity for path, identity in before.items()):
+        raise ValueError(f'Source changed while reading: {key}')
+
+
 def load_image(store: Path, key: str, overlay: Path | None = None):
     import zarr
     from imagecodecs.numcodecs import Jpegxl
     import numcodecs
     numcodecs.register_codec(Jpegxl)
-    site = overlay / key if overlay is not None and (overlay / key).is_dir() else store / key
-    meta_path = site / ('zarr.json' if (site / 'zarr.json').exists() else '.zarray')
-    metadata = meta_path.read_bytes()
-    meta = json.loads(metadata)
-    chunk = site / ('c/0/0/0' if meta.get('zarr_format') == 3 else '0.0.0')
-    before = chunk.stat()
-    if before.st_size == 0:
-        raise ValueError('Empty encoded source chunk')
-    digest = file_sha(chunk)
-    image = np.asarray(zarr.open_array(site, mode='r')[:])
-    after = chunk.stat()
-    if (before.st_ino, before.st_size, before.st_mtime_ns) != (after.st_ino, after.st_size, after.st_mtime_ns):
-        raise ValueError('Source changed while reading')
-    return image, {'path': str(site), 'chunk_sha256': digest, 'metadata_sha256': sha(metadata),
+    with verified_source(store, key, overlay) as (site, evidence):
+        image = np.asarray(zarr.open_array(site, mode='r')[:])
+    return image, {**evidence,
                    'decoded_sha256': sha(np.ascontiguousarray(image).tobytes()), 'shape': list(image.shape), 'dtype': str(image.dtype)}
 
 
@@ -282,11 +303,9 @@ def extract_shard(args):
                 produced.update(prior_receipt['models'].keys())
                 excluded.update(prior_receipt['excluded'].keys())
                 source = prior_receipt['source']
-                source_path = Path(source['path'])
-                is_v3 = (source_path / 'zarr.json').exists()
-                if (file_sha(source_path / ('zarr.json' if is_v3 else '.zarray')) != source['metadata_sha256']
-                        or file_sha(source_path / ('c/0/0/0' if is_v3 else '0.0.0')) != source['chunk_sha256']):
-                    raise ValueError(f'Source changed: {key}')
+                with verified_source(args.store, key, args.overlay) as (_, evidence):
+                    if any(source.get(field) != value for field, value in evidence.items()):
+                        raise ValueError(f'Source changed: {key}')
                 continue
             image, source = load_image(args.store, key, args.overlay)
             features, rejected = infer_site(image, models.models, args.batch_size, args.dual)

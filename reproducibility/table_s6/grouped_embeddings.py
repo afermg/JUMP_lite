@@ -10,6 +10,7 @@ import shutil
 from tempfile import TemporaryDirectory
 
 import numpy as np
+import polars as pl
 import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
@@ -18,18 +19,34 @@ from reproducibility.table_s6.aggregate import digest, validated_sites
 from reproducibility.table_s6.embedding_parquet import MODELS, wide_schema
 
 
-FORMAT = 'grouped-wide-x-tile-parquet-v2'
+FORMAT = 'grouped-wide-x-tile-parquet-v3'
 GROUP_SIZE = 256
-SITE_SCHEMA = pa.schema([(name, pa.string()) for name in ('Metadata_Site_Key', 'Metadata_Source', 'Metadata_Batch',
+COORDINATES = pa.schema([(name, pa.string()) for name in ('Metadata_Site_Key', 'Metadata_Source', 'Metadata_Batch',
                                                           'Metadata_Plate', 'Metadata_Well')] + [('Metadata_Site', pa.int64())])
+JCP, INCHI = 'Metadata_JCP2022', 'Metadata_InChIKey'
+SITE_SCHEMA = pa.schema([*COORDINATES, (JCP, pa.string()), (INCHI, pa.string())])
+METADATA = Path(__file__).resolve().parents[2] / 'metadata'
+WELLS = METADATA / 'jump_lite_v1_perturbation_metadata.parquet'
+COMPOUNDS = METADATA / 'jump_lite_v1_compound_inchikey.tsv'
 
 
 def site_metadata(manifest):
-    fields = pq.ParquetFile(manifest).read(columns=SITE_SCHEMA.names).cast(SITE_SCHEMA)
+    fields = pq.ParquetFile(manifest).read(columns=COORDINATES.names).cast(COORDINATES)
     rebuilt = pc.binary_join_element_wise(*(pc.cast(col, pa.string()) for col in fields.columns[1:]), '__')
     if any(col.null_count for col in fields.columns) or not pc.all(pc.equal(rebuilt, fields.column(0))).as_py():
         raise ValueError('Missing or inconsistent site metadata')
-    return fields
+    physical = COORDINATES.names[1:-1]
+    kind = 'Metadata_Perturbation_Type'
+    wells = pl.read_parquet(WELLS, columns=[*physical, JCP, kind])
+    compounds = pl.read_csv(COMPOUNDS, separator='\t')
+    if compounds[INCHI].null_count() or compounds[INCHI].n_unique() != compounds.height:
+        raise ValueError('Compound InChIKeys must be unique and non-null')
+    annotations = wells.join(compounds, on=JCP, how='left', validate='m:1')
+    if annotations.filter((pl.col(kind) == 'compound') != pl.col(INCHI).is_not_null()).height:
+        raise ValueError('Compound lookup does not match well annotations')
+    annotated = pl.from_arrow(fields).join(annotations.drop(kind), on=physical, how='left',
+                                            validate='m:1', maintain_order='left')
+    return annotated.to_arrow().cast(SITE_SCHEMA)
 
 
 def serialized(value):
@@ -103,6 +120,7 @@ def export(manifest, roots, output, overlay=None, limit=None, min_free_gib=0, gr
             or any(output.is_relative_to(root) or root.is_relative_to(output) for root in roots)):
         raise ValueError('Invalid grouping options or overlapping directories')
     contract = dict(format=FORMAT, group_size=group_size, limit=limit, manifest_sha256=digest(manifest),
+                    annotations_sha256={path.name: digest(path) for path in (WELLS, COMPOUNDS)},
                     writer_sha256=digest(__file__), schema_code_sha256=digest(Path(__file__).with_name('embedding_parquet.py')),
                     inputs={str(root): digest(root / 'contract.json') for root in roots},
                     overlay_sha256=digest(overlay) if overlay else None)
@@ -133,7 +151,8 @@ def export(manifest, roots, output, overlay=None, limit=None, min_free_gib=0, gr
         if {path.name for path in output.glob('part-*')} != {part['part'] for part in parts}:
             raise ValueError('Unexpected grouped export parts')
         result = dict(format=FORMAT, codec=codec, stage='complete' if limit is None else 'sample',
-                      sites=sum(part['sites'] for part in parts), manifest_sha256=contract['manifest_sha256'], parts=parts)
+                      sites=sum(part['sites'] for part in parts), manifest_sha256=contract['manifest_sha256'],
+                      annotations_sha256=contract['annotations_sha256'], parts=parts)
         destination = output / 'manifest.json'
         encoded = serialized(result)
         if destination.exists() and destination.read_bytes() != encoded:

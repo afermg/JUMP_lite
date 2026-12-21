@@ -5,15 +5,16 @@ import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
+import zarr
 
 from reproducibility.table_s6 import reprocess
 from reproducibility.table_s6.aggregate import digest, validated_sites
 from reproducibility.table_s6.convert_embeddings import convert
-from reproducibility.table_s6.grouped_embeddings import SITE_SCHEMA, export, finish_part, site_metadata
+from reproducibility.table_s6.grouped_embeddings import COORDINATES, INCHI, JCP, SITE_SCHEMA, export, finish_part, site_metadata
 from reproducibility.table_s6.embedding_parquet import FORMAT, LONG_FORMAT, decode, read_site, site_path, template, write_site
 
 
-SITE = 'source_4__batch__plate__A01__0'
+SITE = 'source_2__20210816_Batch_9__1086292433__A02__0'
 
 
 @pytest.mark.parametrize('model,width,label', [('dinov2', 384, 'dinov2'), ('dinov2_random', 384, 'random'),
@@ -47,17 +48,15 @@ def test_legacy_long_reader():
 
 def test_pipeline_and_migration(tmp_path, monkeypatch):
     manifest = tmp_path / 'manifest.parquet'
-    metadata = pa.Table.from_pylist([dict(zip(SITE_SCHEMA.names, [SITE, 'source_4', 'batch', 'plate', 'A01', 0]))], schema=SITE_SCHEMA)
+    metadata = pa.Table.from_pylist([dict(zip(COORDINATES.names, [SITE, *SITE.split('__')[:-1], 0]))], schema=COORDINATES)
     pq.write_table(metadata, manifest)
     store = tmp_path / 'images'
     source = store / SITE
-    source.mkdir(parents=True)
-    for name in ('.zarray', '0.0.0'):
-        (source / name).write_bytes(b'test')
-    evidence = dict(path=str(source), metadata_sha256=digest(source / '.zarray'), chunk_sha256=digest(source / '0.0.0'))
+    image = zarr.open_array(source, mode='w', shape=(5, 2, 4), chunks=(5, 2, 2), dtype='u2', zarr_format=2)
+    image[:] = 7
+    _, evidence = reprocess.load_image(store, SITE)
     values = np.arange(768, dtype=np.float32).reshape(2, 384)
     monkeypatch.setattr(reprocess, 'Predictors', lambda *args: SimpleNamespace(models={}, provenance={'dinov2': {}}))
-    monkeypatch.setattr(reprocess, 'load_image', lambda *args: (None, evidence))
     monkeypatch.setattr(reprocess, 'infer_site', lambda *args: ({'dinov2': values}, {}))
     fresh = tmp_path / 'fresh'
     args = SimpleNamespace(output=fresh, manifest=manifest, store=store, overlay=None, models='dinov2',
@@ -65,10 +64,15 @@ def test_pipeline_and_migration(tmp_path, monkeypatch):
                            batch_size=1, dual=False, shard_index=0, shards=1, limit=0)
     reprocess.run(args)
     reprocess.run(args)
+    image[:, :, 2:] = 8
+    with pytest.raises(ValueError, match='Source changed'):
+        reprocess.run(args)
     final_dir = tmp_path / 'fresh-grouped'
     final_table = pq.read_table(final_dir / 'part-00000/dinov2.parquet')
     assert final_table['Metadata_Site_Key'].to_pylist() == [SITE, SITE]
-    assert final_table.select(SITE_SCHEMA.names).to_pylist() == metadata.to_pylist() * 2
+    assert final_table.select(COORDINATES.names).to_pylist() == metadata.to_pylist() * 2
+    assert final_table[JCP].to_pylist() == ['JCP2022_033924'] * 2
+    assert final_table[INCHI].to_pylist() == ['IAZDPXIOMUYVGZ-UHFFFAOYSA-N'] * 2
     assert final_table['tile'].to_pylist() == [0, 1]
     assert json.loads((final_dir / 'manifest.json').read_bytes())['stage'] == 'complete'
     assert not list(fresh.rglob('*.npz'))
@@ -130,6 +134,17 @@ def test_grouped_part_keeps_site_boundaries_and_exclusions(tmp_path):
     (directory / 'dinov2.parquet').write_bytes(b'damaged')
     with pytest.raises(ValueError, match='mismatch'):
         finish_part(directory, rows, metadata)
+
+
+def test_annotations_preserve_order_and_unmatched_sites(tmp_path):
+    keys = ['unmapped__batch__plate__A01__0', 'source_13__20220914_Run1__CP-CC9-R1-01__A02__0', SITE]
+    fields = [dict(zip(COORDINATES.names, [key, *key.split('__')[:-1], 0])) for key in keys]
+    path = tmp_path / 'sites.parquet'
+    pq.write_table(pa.Table.from_pylist(fields, schema=COORDINATES), path)
+    annotated = site_metadata(path)
+    assert annotated['Metadata_Site_Key'].to_pylist() == keys
+    assert annotated[JCP].to_pylist() == [None, 'JCP2022_800002', 'JCP2022_033924']
+    assert annotated[INCHI].to_pylist() == [None, None, 'IAZDPXIOMUYVGZ-UHFFFAOYSA-N']
 
 
 def test_inconsistent_manifest_metadata_is_rejected(tmp_path):
