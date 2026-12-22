@@ -17,7 +17,12 @@ We applied the JUMP-Lite image-processing steps to the original reference images
 | OpenPhenom | Uses all five stains | By imaging site and by well |
 | SubCell | Uses the DNA, AGP, Mito, and RNA stains | By imaging site and by well |
 
-That makes **eight tables**. Each model covers **7,543,142 sites and 1,033,100 wells**. These are original-image profiles, not runs at every JUMP-Lite compression setting. Separate JUMP-wide results from per-channel DINOv2 and MorphEm are not part of these eight staged tables. Neither are PhenoProfiler, DeepProfiler, or profiles calculated from image compression itself.
+That makes **eight tables**. Each model covers **7,543,142 sites and 1,033,100 wells**. These are original-image profiles, not runs at every JUMP-Lite compression setting. Separate JUMP-wide results from per-channel DINOv2, MorphEm, and profiles calculated from image compression itself are not part of these eight staged tables.
+
+**Also intended for JUMP-wide release, but not yet staged:**
+
+- **DeepProfiler** measures cells around their nuclei. JUMP-wide processing is underway but incomplete.
+- **PhenoProfiler** measures whole images. A partial run has verified 23,296 sites outside JUMP-Lite. The active run is processing JUMP-Lite; the remaining wider run is on hold.
 
 ### JUMP-Lite files in the same release effort
 
@@ -28,7 +33,7 @@ That makes **eight tables**. Each model covers **7,543,142 sites and 1,033,100 w
 | Cell and nucleus measurements (`cp_measure`) for medium-quality and lossless images | **Verified in staging:** 632,672 site files for each version. Each file contains measurements for individual objects, not one average for the site. The separate site and well summaries (158,168 wells per version) await completion and review. |
 | Corrected embeddings for the four models above, using original images and the HQ, MQ, and D20 versions; additional per-channel DINOv2 and MorphEm profiles | **Prepared or being packaged locally.** The JUMP-Lite outputs include profiles for image tiles and summaries; the JUMP-wide staging check does not cover these files. The release uses corrected stain selections rather than offering the wrong-stain versions as alternatives. |
 | Repairs to existing embedding files for 119 medium-quality sites | **Waiting for replacement:** 595 destination files still held the old data when checked; none was overwritten. Three full random-weight DINOv2 replacement collections (HQ, MQ, D20) are optional and were not part of that transfer. Old and new random weights should not be mixed. |
-| Supplementary PhenoProfiler and DeepProfiler profiles | **Planned for JUMP-Lite only:** site and well tables from whole-image PhenoProfiler and nucleus-centered DeepProfiler, once complete and verified. Pilot and per-cell outputs are not included. |
+| Supplementary PhenoProfiler and DeepProfiler profiles | **JUMP-Lite is the first planned delivery:** site and well tables once complete and verified. Pilot and per-cell outputs are not included in that delivery. JUMP-wide profiles are a separate goal, not part of the current staging handoff. |
 
 ## Which images to use
 
