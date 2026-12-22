@@ -1,0 +1,28 @@
+{
+  "verified_utc": "2026-12-22T20:32:55.489067+00:00",
+  "counts": {
+    "before_sites": 6888095,
+    "before_sites_unique": 6888095,
+    "after_sites": 6888041,
+    "after_sites_unique": 6888041,
+    "lite": 655101,
+    "lite_unique": 655101,
+    "removed": 54,
+    "added": 0,
+    "before_sites_missing_channel_overlap": 0,
+    "before_sites_all_zero_overlap": 54,
+    "after_sites_missing_channel_overlap": 0,
+    "after_sites_all_zero_overlap": 0,
+    "lite_missing_channel_overlap": 0,
+    "lite_all_zero_overlap": 0,
+    "after_lite_overlap": 0
+  },
+  "removed_keys_equal_all_zero_ledger_keys": true,
+  "schema_preserved": true,
+  "sha256": {
+    "full_jump_nonlite_manifest.parquet": "4b2aa51eaae4fe8fb9b2df980784e0962dea1118d3be1a31518304d19093dc3e",
+    "jump_wide_nonlite_analysis.parquet": "09f622af0730062d79993584bd2eda6d706b4b55a37925edead4ec2fe115fc9c",
+    "jump_lite_v1_site_manifest.parquet": "cad0edc0663af0281e8243301afbf80c43ae24885bf8cfbcaca2d5ec571b21fc",
+    "site_qc.tsv": "dd1ccfe03ed9687b500fffc37ba2095fd8c53cc0cdfeda09ef2bbef416afb9c7"
+  }
+}
