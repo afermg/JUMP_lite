@@ -9,6 +9,8 @@
 > were staged for the existing v1.0 paths on December 20, 2026. Staging does not
 > change public downloads; see the [correction note](cpg_upload/TABLE_S6_CORRECTION.md).
 
+See [what changed after the final paper](docs/changes_after_the_final_paper.md): which images to leave out of new analyses, which figures changed, and what stayed the same in JUMP-Lite.
+
 ## Dataset at a glance
 
 |                             |                              v1.0 |
