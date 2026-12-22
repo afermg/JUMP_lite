@@ -35,6 +35,8 @@ The release covers `source_2`, `source_4`, `source_6`, `source_7`, `source_8`, a
 
 ## Access
 
+Have a well-level embedding Parquet? [Find similar wells with DuckDB](docs/well_profile_quickstart.md), using your own model or target annotations.
+
 Start with the [public site index](https://cellpainting-gallery.s3.amazonaws.com/cpg0016-jump/source_all/workspace/publication_data/2026_jump_lite/metadata/v1.0/jump_lite_site_index.parquet) or the [access guide](cpg_upload/PUBLIC_PATHS.md). The index identifies all 655,101 sites and their five source TIFF URLs.
 
 Public root:
