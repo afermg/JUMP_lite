@@ -43,13 +43,14 @@ Public root:
 s3://cellpainting-gallery/cpg0016-jump/source_all/
 ```
 
-| Component | Path below the public root |
+| Component | Path below the public root unless marked otherwise |
 |---|---|
 | Compressed images | `images/jump_lite_v1.0/images_compressed/<codec>.zarr/` |
 | Metadata and annotations | `workspace/publication_data/2026_jump_lite/metadata/v1.0/` |
 | Cell and nuclei instance masks | `workspace/publication_data/2026_jump_lite/segmentation/2026_jump_lite_v1.0/{cell_masks,nuclei_masks}/{zstd,jpegxl_lossy_mq}.zarr/` |
 | Target-2 masks, object features, and compact profiles | `workspace/publication_data/2026_jump_lite/target_2/v1.0/` |
 | Per-site embeddings | `workspace_dl/embeddings/<model>-<codec>/jump_lite/v1.0/` |
+| [JUMP-wide reference embeddings](reproducibility/table_s6/POOLED_JUMP_WIDE.md) (site and well medians) | **Staging only:** `s3://staging-cellpainting-gallery/cpg0016-jump/source_all/workspace_dl/embeddings/jump_wide/reference/{site,well}/<model>/part-*.parquet` |
 
 Start by downloading the small metadata bundle; AWS credentials are not required:
 
