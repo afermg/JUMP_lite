@@ -23,6 +23,12 @@ on S3 (filters red-listed and gray-listed plates).
 Inputs: none beyond network access.
 Output: `data/manifest/jl_index_tidy.parquet` (plus sibling indexes).
 
+These URI indexes are broader than the analysis cohort. For new JUMP-Lite
+analyses, select rows with the
+[`jump_lite_analysis_v1_site_manifest.parquet`](../metadata/jump_lite_analysis_v1_site_manifest.parquet)
+site keys. For v1.0 paper reproduction and release validation, use the unchanged
+`jump_lite_v1_site_manifest.parquet` instead.
+
 ## Step 2 — Download raw TIFFs
 
 Pulls images from the public `cellpainting-gallery` S3 bucket using the

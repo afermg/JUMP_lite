@@ -84,6 +84,19 @@ The original TIFFs remain in their source-specific `cpg0016-jump/source_<n>/` lo
 
 The exact 655,101-site paper benchmark cohort is frozen across all four image variants. It contains 163,773 wells with four available sites and three wells with three available sites. The embedding collections share this same site set for the lossy image variants they cover. Masks cover a separate frozen subset of 632,672 sites in 158,168 wells; 22,429 released image sites have no masks. Object coverage does not by itself prove that every derived output used the intended pixels; the release audit records the remaining checks for the repaired MQ sites.
 
+For new JUMP-Lite analyses, use the [current site manifest](metadata/jump_lite_analysis_v1_site_manifest.parquet),
+[well manifest](metadata/jump_lite_analysis_v1_well_manifest.parquet), and
+[perturbation metadata](metadata/jump_lite_analysis_v1_perturbation_metadata.parquet).
+They contain **655,097 sites in 163,775 wells**. The [recorded exclusion](metadata/jump_lite_analysis_v1_exclusions.json)
+removes `source_13 / 20221017_Run3 / CP-CC9-R3-03 / E18`: lossless segmentation detected
+no cells or nuclei at any of its four sites. Use the frozen v1.0 manifests and deposited files
+to reproduce the paper; this membership correction does not change them or the published scores.
+To regenerate the analysis manifests locally, run
+
+```bash
+python prep/build_jump_lite_analysis_manifest.py data/generated/jump-lite-analysis-v1
+```
+
 ## How JUMP-Lite was generated
 
 ```text
