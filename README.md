@@ -89,7 +89,9 @@ For new JUMP-Lite analyses, use the [current site manifest](metadata/jump_lite_a
 [perturbation metadata](metadata/jump_lite_analysis_v1_perturbation_metadata.parquet).
 They contain **655,097 sites in 163,775 wells**. The [recorded exclusion](metadata/jump_lite_analysis_v1_exclusions.json)
 removes `source_13 / 20221017_Run3 / CP-CC9-R3-03 / E18`: lossless segmentation detected
-no cells or nuclei at any of its four sites. Use the frozen v1.0 manifests and deposited files
+no cells or nuclei at any of its four sites. The five unused fields from the same well
+(sites 4–8, fields F005–F009) also had no detected nuclei on the original TIFFs and
+were not substituted. Use the frozen v1.0 manifests and deposited files
 to reproduce the paper; this membership correction does not change them or the published scores.
 To regenerate the analysis manifests locally, run
 

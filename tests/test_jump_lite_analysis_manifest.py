@@ -17,6 +17,8 @@ class JumpLiteAnalysisManifestTests(unittest.TestCase):
             (METADATA / "jump_lite_analysis_v1_exclusions.json").read_text()
         )
         self.assertEqual(policy["excluded_well"], excluded_key)
+        self.assertEqual(policy["unused_same_well_sites_reviewed"], [4, 5, 6, 7, 8])
+        self.assertEqual(policy["unused_sites_lossless_nuclei"], [0] * 5)
         for kind, removed in (
             ("site_manifest", 4),
             ("well_manifest", 1),
