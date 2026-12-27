@@ -1,0 +1,12 @@
+{
+  "source_release": "JUMP-Lite v1.0",
+  "excluded_well": "source_13__20221017_Run3__CP-CC9-R3-03__E18",
+  "excluded_sites": [0, 1, 2, 3],
+  "lossless_cells_per_site": [0, 0, 0, 0],
+  "lossless_nuclei_per_site": [0, 0, 0, 0],
+  "unused_same_well_sites_reviewed": [4, 5, 6, 7, 8],
+  "unused_sites_lossless_nuclei": [0, 0, 0, 0, 0],
+  "unused_sites_source_manifest_sha256": "ba1e7ac95c22229abe6e946b60967b9313a25b3a6b15e7061496d20ef37e93e8",
+  "unused_sites_source_receipt_bundle_sha256": "234f4f00723ea8d115a2b37298313ec4edfe29268e4df6e462bd3ba32291f756",
+  "reason": "No cells or nuclei were detected on any of the four sites in the lossless images."
+}
