@@ -32,17 +32,19 @@ def build(metadata: Path = METADATA) -> dict[str, pl.DataFrame]:
         coordinates = dict(zip(COORDINATES, well_key.split("__"), strict=True))
         sites = case["excluded_sites"]
         cells = case["lossless_cells_per_site"]
+        nuclei = case["lossless_nuclei_per_site"]
         if (
             well_key in excluded
             or len(sites) != 4
             or any(type(site) is not int or site < 0 for site in sites)
             or sites != sorted(set(sites))
             or len(cells) != len(sites)
-            or any(type(count) is not int or count < 0 for count in cells)
-            or case["lossless_nuclei_per_site"] != [0] * len(sites)
+            or len(nuclei) != len(sites)
+            or any(type(count) is not int or count < 0 for count in cells + nuclei)
+            or (any(cells) and any(nuclei))
         ):
             raise ValueError(
-                "Expected distinct reviewed four-site wells with no nuclei"
+                "Expected distinct reviewed four-site wells with an empty compartment"
             )
         condition = pl.all_horizontal(
             pl.col(column) == value for column, value in coordinates.items()
