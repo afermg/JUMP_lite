@@ -24,37 +24,45 @@ def build(metadata: Path = METADATA) -> dict[str, pl.DataFrame]:
     policy = json.loads(
         (metadata / "jump_lite_analysis_v1_exclusions.json").read_text()
     )
-    well_key = policy["excluded_well"]
-    coordinates = dict(zip(COORDINATES, well_key.split("__"), strict=True))
-    sites = policy["excluded_sites"]
-    if (
-        policy["source_release"] != "JUMP-Lite v1.0"
-        or sites != [0, 1, 2, 3]
-        or policy["lossless_cells_per_site"] != [0] * len(sites)
-        or policy["lossless_nuclei_per_site"] != [0] * len(sites)
-    ):
-        raise ValueError(
-            "Expected one reviewed four-site well with no detected objects"
+    if policy["source_release"] != "JUMP-Lite v1.0" or not policy["exclusions"]:
+        raise ValueError("Expected reviewed exclusions for JUMP-Lite v1.0")
+    excluded = {}
+    for case in policy["exclusions"]:
+        well_key = case["excluded_well"]
+        coordinates = dict(zip(COORDINATES, well_key.split("__"), strict=True))
+        sites = case["excluded_sites"]
+        cells = case["lossless_cells_per_site"]
+        if (
+            well_key in excluded
+            or len(sites) != 4
+            or any(type(site) is not int or site < 0 for site in sites)
+            or sites != sorted(set(sites))
+            or len(cells) != len(sites)
+            or any(type(count) is not int or count < 0 for count in cells)
+            or case["lossless_nuclei_per_site"] != [0] * len(sites)
+        ):
+            raise ValueError(
+                "Expected distinct reviewed four-site wells with no nuclei"
+            )
+        condition = pl.all_horizontal(
+            pl.col(column) == value for column, value in coordinates.items()
         )
-    excluded = pl.all_horizontal(
-        pl.col(column) == value for column, value in coordinates.items()
-    )
+        excluded[well_key] = (condition, [f"{well_key}__{site}" for site in sites])
     outputs = {}
     for kind, checksum in PARENT_FILES.items():
         source = (metadata / f"jump_lite_v1_{kind}.parquet").read_bytes()
         if hashlib.sha256(source).hexdigest() != checksum:
             raise ValueError(f"Unrecognized JUMP-Lite v1.0 {kind}")
         table = pl.read_parquet(io.BytesIO(source))
-        matches = table.filter(excluded)
-        if kind == "site_manifest":
-            expected_keys = [f"{well_key}__{site}" for site in sites]
-            if sorted(matches["Metadata_Site_Key"].to_list()) != expected_keys:
-                raise ValueError(
-                    "Excluded site identities differ from the reviewed sites"
-                )
-        elif matches.height != 1:
-            raise ValueError(f"Expected one excluded well in {kind}")
-        outputs[kind] = table.filter(~excluded.fill_null(False))
+        for well_key, (condition, expected_keys) in excluded.items():
+            matches = table.filter(condition)
+            if kind == "site_manifest":
+                if sorted(matches["Metadata_Site_Key"].to_list()) != expected_keys:
+                    raise ValueError(f"Site identities differ for {well_key}")
+            elif matches.height != 1:
+                raise ValueError(f"Expected one row for {well_key} in {kind}")
+        removed = pl.any_horizontal(condition for condition, _ in excluded.values())
+        outputs[kind] = table.filter(~removed.fill_null(False))
     return outputs
 
 
