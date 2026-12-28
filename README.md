@@ -87,11 +87,14 @@ The exact 655,101-site paper benchmark cohort is frozen across all four image va
 For new JUMP-Lite analyses, use the [current site manifest](metadata/jump_lite_analysis_v1_site_manifest.parquet),
 [well manifest](metadata/jump_lite_analysis_v1_well_manifest.parquet), and
 [perturbation metadata](metadata/jump_lite_analysis_v1_perturbation_metadata.parquet).
-They contain **655,097 sites in 163,775 wells**. The [recorded exclusion](metadata/jump_lite_analysis_v1_exclusions.json)
-removes `source_13 / 20221017_Run3 / CP-CC9-R3-03 / E18`: lossless segmentation detected
-no cells or nuclei at any of its four sites. The five unused fields from the same well
-(sites 4–8, fields F005–F009) also had no detected nuclei on the original TIFFs and
-were not substituted. Use the frozen v1.0 manifests and deposited files
+They contain **655,093 sites in 163,774 wells**. The [recorded exclusions](metadata/jump_lite_analysis_v1_exclusions.json)
+remove two wells with no detected nuclei at any of their four selected lossless sites:
+
+- `source_13 / 20221017_Run3 / CP-CC9-R3-03 / E18` also had no detected cells. Its five unused fields
+  (sites 4–8, fields F005–F009) had no detected nuclei on the original TIFFs and were not substituted.
+- `source_2 / 20210823_Batch_10 / 1086292006 / D20` had 26 detected cells across sites 1–4, but no nuclei.
+
+Use the frozen v1.0 manifests and deposited files
 to reproduce the paper; this membership correction does not change them or the published scores.
 To regenerate the analysis manifests locally, run
 
