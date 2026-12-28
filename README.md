@@ -87,8 +87,10 @@ The exact 655,101-site paper benchmark cohort is frozen across all four image va
 For new JUMP-Lite analyses, use the [current site manifest](metadata/jump_lite_analysis_v1_site_manifest.parquet),
 [well manifest](metadata/jump_lite_analysis_v1_well_manifest.parquet), and
 [perturbation metadata](metadata/jump_lite_analysis_v1_perturbation_metadata.parquet).
-They contain **655,093 sites in 163,774 wells**. The [recorded exclusions](metadata/jump_lite_analysis_v1_exclusions.json)
-remove two wells with no detected nuclei at any of their four selected lossless sites:
+They contain **655,021 sites in 163,756 wells**. The [recorded exclusions](metadata/jump_lite_analysis_v1_exclusions.json)
+remove 20 reviewed wells where a required compartment was empty across all four selected lossless sites.
+Nineteen had no detected nuclei. The remaining well (`CP5-SC1-10 / O08`) had two nuclei but no detected cells.
+An empty compartment at just one site is not grounds to remove a well. Examples:
 
 - `source_13 / 20221017_Run3 / CP-CC9-R3-03 / E18` also had no detected cells. Its five unused fields
   (sites 4–8, fields F005–F009) had no detected nuclei on the original TIFFs and were not substituted.

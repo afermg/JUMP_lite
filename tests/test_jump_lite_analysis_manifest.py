@@ -26,27 +26,35 @@ class JumpLiteAnalysisManifestTests(unittest.TestCase):
     def test_only_reviewed_wells_are_removed(self):
         policy = json.loads((METADATA / POLICY_NAME).read_text())
         cases = {case["excluded_well"]: case for case in policy["exclusions"]}
-        self.assertEqual(set(cases), {E18, D20})
+        self.assertEqual(len(cases), 20)
+        self.assertEqual(
+            sum(not any(case["lossless_nuclei_per_site"]) for case in cases.values()),
+            19,
+        )
+        reverse = cases["source_7__20210803_Run5__CP5-SC1-10__O08"]
+        self.assertEqual(reverse["lossless_cells_per_site"], [0] * 4)
+        self.assertEqual(sum(reverse["lossless_nuclei_per_site"]), 2)
         self.assertEqual(cases[E18]["unused_same_well_sites_reviewed"], [4, 5, 6, 7, 8])
         self.assertEqual(cases[E18]["unused_sites_lossless_nuclei"], [0] * 5)
         self.assertEqual(cases[D20]["excluded_sites"], [1, 2, 3, 4])
         self.assertEqual(cases[D20]["lossless_cells_per_site"], [7, 5, 11, 3])
         self.assertEqual(cases[D20]["lossless_nuclei_per_site"], [0] * 4)
         for kind, removed in (
-            ("site_manifest", 8),
-            ("well_manifest", 2),
-            ("perturbation_metadata", 2),
+            ("site_manifest", 80),
+            ("well_manifest", 20),
+            ("perturbation_metadata", 20),
         ):
             with self.subTest(kind=kind):
                 original = pl.read_parquet(METADATA / f"jump_lite_v1_{kind}.parquet")
                 current = self.tables[kind]
-                keep = ~pl.concat_str(COORDINATES, separator="__").is_in([E18, D20])
+                keep = ~pl.concat_str(COORDINATES, separator="__").is_in(list(cases))
                 self.assertEqual(original.height - current.height, removed)
                 self.assertTrue(current.equals(original.filter(keep)))
 
     def test_policy_rejects_nonempty_nuclei_and_wrong_site_identities(self):
         for column, values, message in (
-            ("lossless_nuclei_per_site", [0, 1, 0, 0], "no nuclei"),
+            ("lossless_nuclei_per_site", [0, 1, 0, 0], "empty compartment"),
+            ("lossless_nuclei_per_site", [0, -1, 0, 0], "empty compartment"),
             ("excluded_sites", [1, 2, 3, 5], "Site identities differ"),
         ):
             with self.subTest(column=column), TemporaryDirectory() as directory:
@@ -74,8 +82,8 @@ class JumpLiteAnalysisManifestTests(unittest.TestCase):
                 self.assertTrue(actual.equals(generated))
         sites = self.tables["site_manifest"]
         wells = self.tables["well_manifest"].sort(COORDINATES)
-        self.assertEqual(sites.height, 655093)
-        self.assertEqual(wells.height, 163774)
+        self.assertEqual(sites.height, 655021)
+        self.assertEqual(wells.height, 163756)
         self.assertTrue(
             sites.select(COORDINATES).unique().sort(COORDINATES).equals(wells)
         )

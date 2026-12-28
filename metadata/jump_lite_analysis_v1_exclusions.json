@@ -19,6 +19,150 @@
       "lossless_nuclei_per_site": [0, 0, 0, 0],
       "lossless_review_sha256": "0fd12dc4ad6ea7a4e9c2e79b635528a7daffe78e175862f74b96bbda74231173",
       "reason": "The four selected lossless sites contain detected cells, but the nucleus compartment is empty at every site."
+    },
+    {
+      "excluded_well": "source_2__20210823_Batch_10__1086292143__H07",
+      "excluded_sites": [1, 2, 3, 4],
+      "lossless_cells_per_site": [8, 8, 5, 7],
+      "lossless_nuclei_per_site": [0, 0, 0, 0],
+      "lossless_review_sha256": "0fd12dc4ad6ea7a4e9c2e79b635528a7daffe78e175862f74b96bbda74231173",
+      "reason": "No nuclei were detected across the four selected lossless sites."
+    },
+    {
+      "excluded_well": "source_6__p211004CPU2OS48hw384exp031JUMP__110000295577__B13",
+      "excluded_sites": [1, 2, 3, 4],
+      "lossless_cells_per_site": [15, 3, 4, 11],
+      "lossless_nuclei_per_site": [0, 0, 0, 0],
+      "lossless_review_sha256": "0fd12dc4ad6ea7a4e9c2e79b635528a7daffe78e175862f74b96bbda74231173",
+      "reason": "No nuclei were detected across the four selected lossless sites."
+    },
+    {
+      "excluded_well": "source_6__p211012CPU2OS48hw384exp033JUMP__110000295604__E18",
+      "excluded_sites": [1, 2, 3, 4],
+      "lossless_cells_per_site": [8, 6, 7, 15],
+      "lossless_nuclei_per_site": [0, 0, 0, 0],
+      "lossless_review_sha256": "0fd12dc4ad6ea7a4e9c2e79b635528a7daffe78e175862f74b96bbda74231173",
+      "reason": "No nuclei were detected across the four selected lossless sites."
+    },
+    {
+      "excluded_well": "source_6__p211012CPU2OS48hw384exp033JUMP__110000295611__F19",
+      "excluded_sites": [1, 2, 3, 4],
+      "lossless_cells_per_site": [5, 11, 15, 14],
+      "lossless_nuclei_per_site": [0, 0, 0, 0],
+      "lossless_review_sha256": "0fd12dc4ad6ea7a4e9c2e79b635528a7daffe78e175862f74b96bbda74231173",
+      "reason": "No nuclei were detected across the four selected lossless sites."
+    },
+    {
+      "excluded_well": "source_7__20210719_Run1__CP1-SC1-14__C15",
+      "excluded_sites": [0, 1, 2, 3],
+      "lossless_cells_per_site": [6, 4, 14, 15],
+      "lossless_nuclei_per_site": [0, 0, 0, 0],
+      "lossless_review_sha256": "0fd12dc4ad6ea7a4e9c2e79b635528a7daffe78e175862f74b96bbda74231173",
+      "reason": "No nuclei were detected across the four selected lossless sites."
+    },
+    {
+      "excluded_well": "source_7__20210723_Run2__CP2-SC1-03__O14",
+      "excluded_sites": [0, 1, 2, 3],
+      "lossless_cells_per_site": [2, 5, 9, 0],
+      "lossless_nuclei_per_site": [0, 0, 0, 0],
+      "lossless_review_sha256": "0fd12dc4ad6ea7a4e9c2e79b635528a7daffe78e175862f74b96bbda74231173",
+      "reason": "No nuclei were detected across the four selected lossless sites."
+    },
+    {
+      "excluded_well": "source_7__20210731_Run4__CP4-SC1-06__J11",
+      "excluded_sites": [0, 1, 2, 3],
+      "lossless_cells_per_site": [0, 0, 0, 0],
+      "lossless_nuclei_per_site": [0, 0, 0, 0],
+      "lossless_review_sha256": "0fd12dc4ad6ea7a4e9c2e79b635528a7daffe78e175862f74b96bbda74231173",
+      "reason": "No cells or nuclei were detected across the four selected lossless sites."
+    },
+    {
+      "excluded_well": "source_7__20210803_Run5__CP5-SC1-06__M19",
+      "excluded_sites": [0, 1, 2, 3],
+      "lossless_cells_per_site": [0, 0, 0, 0],
+      "lossless_nuclei_per_site": [0, 0, 0, 0],
+      "lossless_review_sha256": "0fd12dc4ad6ea7a4e9c2e79b635528a7daffe78e175862f74b96bbda74231173",
+      "reason": "No cells or nuclei were detected across the four selected lossless sites."
+    },
+    {
+      "excluded_well": "source_7__20210803_Run5__CP5-SC1-06__O08",
+      "excluded_sites": [0, 1, 2, 3],
+      "lossless_cells_per_site": [0, 1, 0, 0],
+      "lossless_nuclei_per_site": [0, 0, 0, 0],
+      "lossless_review_sha256": "0fd12dc4ad6ea7a4e9c2e79b635528a7daffe78e175862f74b96bbda74231173",
+      "reason": "No nuclei were detected across the four selected lossless sites."
+    },
+    {
+      "excluded_well": "source_7__20210803_Run5__CP5-SC1-10__O08",
+      "excluded_sites": [0, 1, 2, 3],
+      "lossless_cells_per_site": [0, 0, 0, 0],
+      "lossless_nuclei_per_site": [0, 0, 0, 2],
+      "lossless_review_sha256": "0fd12dc4ad6ea7a4e9c2e79b635528a7daffe78e175862f74b96bbda74231173",
+      "reason": "No cells were detected across the four selected lossless sites."
+    },
+    {
+      "excluded_well": "source_7__20210803_Run5__CP5-SC1-11__O14",
+      "excluded_sites": [0, 1, 2, 3],
+      "lossless_cells_per_site": [0, 0, 0, 0],
+      "lossless_nuclei_per_site": [0, 0, 0, 0],
+      "lossless_review_sha256": "0fd12dc4ad6ea7a4e9c2e79b635528a7daffe78e175862f74b96bbda74231173",
+      "reason": "No cells or nuclei were detected across the four selected lossless sites."
+    },
+    {
+      "excluded_well": "source_7__20210803_Run5__CP5-SC1-21__M09",
+      "excluded_sites": [0, 1, 2, 3],
+      "lossless_cells_per_site": [0, 0, 0, 0],
+      "lossless_nuclei_per_site": [0, 0, 0, 0],
+      "lossless_review_sha256": "0fd12dc4ad6ea7a4e9c2e79b635528a7daffe78e175862f74b96bbda74231173",
+      "reason": "No cells or nuclei were detected across the four selected lossless sites."
+    },
+    {
+      "excluded_well": "source_8__J3__A1170532__F09",
+      "excluded_sites": [1, 2, 3, 4],
+      "lossless_cells_per_site": [24, 15, 14, 14],
+      "lossless_nuclei_per_site": [0, 0, 0, 0],
+      "lossless_review_sha256": "0fd12dc4ad6ea7a4e9c2e79b635528a7daffe78e175862f74b96bbda74231173",
+      "reason": "No nuclei were detected across the four selected lossless sites."
+    },
+    {
+      "excluded_well": "source_8__J3__A1170534__P04",
+      "excluded_sites": [1, 2, 3, 4],
+      "lossless_cells_per_site": [14, 8, 7, 20],
+      "lossless_nuclei_per_site": [0, 0, 0, 0],
+      "lossless_review_sha256": "0fd12dc4ad6ea7a4e9c2e79b635528a7daffe78e175862f74b96bbda74231173",
+      "reason": "No nuclei were detected across the four selected lossless sites."
+    },
+    {
+      "excluded_well": "source_8__J3__A1170535__P20",
+      "excluded_sites": [1, 2, 3, 4],
+      "lossless_cells_per_site": [4, 8, 12, 10],
+      "lossless_nuclei_per_site": [0, 0, 0, 0],
+      "lossless_review_sha256": "0fd12dc4ad6ea7a4e9c2e79b635528a7daffe78e175862f74b96bbda74231173",
+      "reason": "No nuclei were detected across the four selected lossless sites."
+    },
+    {
+      "excluded_well": "source_8__J3__A1170537__J21",
+      "excluded_sites": [1, 2, 3, 4],
+      "lossless_cells_per_site": [11, 10, 16, 15],
+      "lossless_nuclei_per_site": [0, 0, 0, 0],
+      "lossless_review_sha256": "0fd12dc4ad6ea7a4e9c2e79b635528a7daffe78e175862f74b96bbda74231173",
+      "reason": "No nuclei were detected across the four selected lossless sites."
+    },
+    {
+      "excluded_well": "source_8__J3__A1170538__F20",
+      "excluded_sites": [1, 2, 3, 4],
+      "lossless_cells_per_site": [18, 23, 8, 10],
+      "lossless_nuclei_per_site": [0, 0, 0, 0],
+      "lossless_review_sha256": "0fd12dc4ad6ea7a4e9c2e79b635528a7daffe78e175862f74b96bbda74231173",
+      "reason": "No nuclei were detected across the four selected lossless sites."
+    },
+    {
+      "excluded_well": "source_8__J3__A1170539__E18",
+      "excluded_sites": [1, 2, 3, 4],
+      "lossless_cells_per_site": [8, 14, 25, 16],
+      "lossless_nuclei_per_site": [0, 0, 0, 0],
+      "lossless_review_sha256": "0fd12dc4ad6ea7a4e9c2e79b635528a7daffe78e175862f74b96bbda74231173",
+      "reason": "No nuclei were detected across the four selected lossless sites."
     }
   ]
 }
